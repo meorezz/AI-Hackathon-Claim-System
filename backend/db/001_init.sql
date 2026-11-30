@@ -1,6 +1,5 @@
--- Dialect: PostgreSQL. Not T-SQL: SQL Server linters will report false errors.
--- APAC Claims Platform schema. Applied automatically by docker-compose (postgres service) on first start;
--- for a hosted Postgres (e.g. Supabase) run it once in that database's SQL editor.
+-- Dialect: PostgreSQL (Supabase). Not T-SQL: SQL Server linters will report false errors.
+-- APAC Claims Platform: run once in Supabase > SQL Editor (project ganlqnmyyernjpeldrbf).
 -- One Postgres database, one schema per service. Each service only touches its own schema.
 --   claims         → Claims API (system of record + outbox)
 --   notifications  → Notification Service

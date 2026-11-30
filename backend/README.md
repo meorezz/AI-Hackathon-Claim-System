@@ -9,7 +9,7 @@ flowchart TB
   subgraph API[Claims API (.NET)]
     AUTH[Authentication] --- CL[Claims] --- AS[Assessment] --- ST[Settlement]
   end
-  API -- same transaction --> DB[(PostgreSQL<br/>schema: claims + outbox)]
+  API -- same transaction --> DB[(Supabase Postgres<br/>schema: claims + outbox)]
   API -- outbox relay --> K{{Kafka: claims.events.v1}}
   K --> NS[Notification Service<br/>email / SMS]
   K --> AN[Analytics Service<br/>exposure, ageing, performance]
@@ -75,7 +75,7 @@ There are **three deployables**, matching the reference architecture:
 | **Notification Service** | `notifications` schema | It talks to unreliable third parties (email/SMS). It must not slow down or break claim processing. It scales and fails on its own. |
 | **Analytics Service** | `analytics` schema (read model) | Reporting queries (group-bys across markets, rolling windows) must not compete with operational writes. Its model is derived from events and **can be rebuilt** by replaying Kafka. |
 
-All three use the same PostgreSQL database (a local container; any hosted Postgres such as Supabase also works) but **separate schemas**. No service reads another's schema. This gives cheap separation now, and moving to separate databases later only means changing a connection string.
+All three use the same Supabase Postgres database but **separate schemas**. No service reads another's schema. This gives cheap separation now, and moving to separate databases later only means changing a connection string.
 
 Auth sits inside the Claims API for now: it issues JWTs, and Analytics validates the same token. In production this would be replaced by an IdP (Entra ID / Cognito / Supabase Auth). The services only depend on standard JWT claims (`sub`, `role`, `market`).
 
@@ -160,7 +160,7 @@ Claims take days or weeks and involve waiting on both sides. The design handles 
 
 ## 9. Next steps (in priority order)
 1. Angular app: claimant portal (report, track, answer requests) and staff workspace (queue, my workload, claim review), using the generated client.
-2. Document uploads via object storage with pre-signed URLs, referenced from the claim and from information responses.
+2. Document uploads via Supabase Storage pre-signed URLs, referenced from the claim and from information responses.
 3. External IdP + MFA for staff. Refresh tokens.
 4. Reserve history table and daily exposure snapshots, to show trends.
 5. FX rates for a regional SGD/USD exposure total.
@@ -174,7 +174,7 @@ src/
   ClaimsPlatform.Domain               Claim aggregate + state machine, User, enums (no dependencies)
   ClaimsPlatform.Contracts            Kafka event contract (ClaimEvent), topic names
   ClaimsPlatform.Application          Use cases: AuthService, ClaimService, WorkloadService; DTOs; validators
-  ClaimsPlatform.Infrastructure       EF Core/Npgsql (PostgreSQL), repositories, outbox + relay, JWT, password hashing, dev seed
+  ClaimsPlatform.Infrastructure       EF Core/Npgsql (Supabase), repositories, outbox + relay, JWT, password hashing, dev seed
   ClaimsPlatform.Messaging            Shared Kafka consumer loop (manual commit, retry, DLQ)
   ClaimsPlatform.Api                  Claims API: minimal-API endpoints, auth policies, ProblemDetails, OpenAPI
   ClaimsPlatform.NotificationService  Kafka consumer → email/SMS (stub senders)
@@ -182,35 +182,40 @@ src/
 tests/
   ClaimsPlatform.UnitTests            Domain lifecycle and rules (no I/O)
   ClaimsPlatform.IntegrationTests     HTTP → Postgres → outbox, via WebApplicationFactory + Testcontainers
-db/001_init.sql              Schema (applied automatically by docker-compose)
+db/001_init.sql              Schema for Supabase
 ```
 
-## 11. Run it (locally: nothing is publicly hosted)
-You need the .NET SDK (9 or 10), Docker Desktop and Node.js 20 or newer.
+## 11. Run it
+You need the .NET 9 SDK and Docker.
 
 ```bash
-# 1. PostgreSQL (schema auto-created) + Kafka (+ UI at http://localhost:8080)
+# 1. Schema: Supabase dashboard > SQL Editor > paste db/001_init.sql > Run
+
+# 2. Secrets (never commit). Get the password from Supabase > Project Settings > Database.
+#    Run this in src/ClaimsPlatform.Api, src/ClaimsPlatform.NotificationService and src/ClaimsPlatform.AnalyticsService:
+dotnet user-secrets init
+dotnet user-secrets set "ConnectionStrings:Postgres" "Host=aws-1-ap-northeast-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.ganlqnmyyernjpeldrbf;Password=<PASSWORD>;SSL Mode=Require;Trust Server Certificate=true"
+#    (or export the variables from .env.example)
+
+# 3. Local Kafka (+ UI at http://localhost:8080)
 docker compose up -d
 
-# 2. Run the services (separate terminals)
-dotnet run --project src/ClaimsPlatform.Api                 # http://localhost:5080  (docs: /scalar/v1)
-dotnet run --project src/ClaimsPlatform.AnalyticsService    # http://localhost:5090
+# 4. Run the three services
+dotnet run --project src/ClaimsPlatform.Api --urls http://localhost:5080                # docs: /scalar/v1
 dotnet run --project src/ClaimsPlatform.NotificationService
+dotnet run --project src/ClaimsPlatform.AnalyticsService --urls http://localhost:5090
 
-# 3. Walk the happy path: src/ClaimsPlatform.Api/ClaimsPlatform.Api.http
-# 4. Tests (integration tests need Docker)
+# 5. Walk the happy path: src/ClaimsPlatform.Api/ClaimsPlatform.Api.http
+# 6. Tests (integration tests need Docker)
 dotnet test
 ```
-
-No secrets are needed: `appsettings.json` points at the local Postgres container (`localhost:5433`, a dev-only password). To use a hosted Postgres instead (e.g. Supabase), override `ConnectionStrings:Postgres` per service with `dotnet user-secrets` or the `ConnectionStrings__Postgres` environment variable (see `.env.example`), after running `db/001_init.sql` there.
-
-> If you previously set a user-secret for `ConnectionStrings:Postgres`, it overrides the local default. Remove it with
-> `dotnet user-secrets remove "ConnectionStrings:Postgres" --project src/<Service>`.
 
 In Development, demo users are seeded with the password `Passw0rd!`:
 - `claimant@example.com`
 - `officer1.my@insurer.test`, `officer2.my@insurer.test` (one pair per market: sg, my, th, id, hk, ph)
 - `manager.my@insurer.test` (one per market)
+
+> If your network has no IPv6, use the **Session pooler** connection string from Supabase > Connect: `Host=aws-1-ap-northeast-1.pooler.supabase.com;Username=postgres.ganlqnmyyernjpeldrbf;...`
 
 ## API summary
 
