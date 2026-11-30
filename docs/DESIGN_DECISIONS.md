@@ -1,6 +1,6 @@
 # Design Decisions: APAC Claims Platform
 
-How the build answers each question in the brief, and which files implement each answer. Paths are relative to `backend/` unless stated.
+How the build answers each question in the brief, and which files implement each answer. Paths are relative to `chubb-backend/` unless stated.
 
 ## 1. Core entities and how they relate
 
@@ -42,7 +42,7 @@ There is one PostgreSQL database with a **schema per service** (`claims`, `notif
 
 ## 4. Frontend–backend contract, and who defines it
 
-- **The backend defines it.** The code produces an OpenAPI spec at `/openapi/v1.json`, and the frontend types in `frontend/src/app/core/api/models.ts` mirror it (they can be regenerated from the spec).
+- **The backend defines it.** The code produces an OpenAPI spec at `/openapi/v1.json`, and the frontend types in `chubb-frontend/src/app/core/api/models.ts` mirror it (they can be regenerated from the spec).
 - **Versioning:** routes live under `/api/v1`, and changes are additive only. All errors use one RFC 7807 ProblemDetails format.
 - **Two audiences, same endpoints:** the data returned depends on the caller's role. Claimants never see reserves, internal notes or the SLA. See `ClaimDetailDto.From(claim, forStaff)` in `src/ClaimsPlatform.Application/Dtos.cs`.
 - **Events:** they have a separate, versioned contract (`src/ClaimsPlatform.Contracts/ClaimEvents.cs`, topic `claims.events.v1`). Each event carries the claim's current state, so consumers never call back into the API.

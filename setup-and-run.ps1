@@ -13,8 +13,8 @@
 param([switch]$SkipSecrets)
 $ErrorActionPreference = "Stop"
 $root     = Split-Path -Parent $MyInvocation.MyCommand.Path
-$backend  = Join-Path $root "backend"
-$frontend = Join-Path $root "frontend"
+$backend  = Join-Path $root "chubb-backend"
+$frontend = Join-Path $root "chubb-frontend"
 $services = "ClaimsPlatform.Api", "ClaimsPlatform.NotificationService", "ClaimsPlatform.AnalyticsService"
 
 function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }

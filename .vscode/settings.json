@@ -1,10 +1,10 @@
 {
-  "dotnet.defaultSolution": "backend/ClaimsPlatform.sln",
+  "dotnet.defaultSolution": "chubb-backend/ClaimsPlatform.sln",
 
   // Our SQL targets PostgreSQL (Supabase). Stop the SQL Server (mssql) extension
   // from validating it as T-SQL, which produces false "Incorrect syntax" errors.
   "files.associations": {
-    "**/backend/db/*.sql": "pgsql"
+    "**/chubb-backend/db/*.sql": "pgsql"
   },
   "mssql.intelliSense.enableErrorChecking": false
 }
