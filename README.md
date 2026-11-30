@@ -2,7 +2,7 @@
 
 A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, PH), built as a time-boxed engineering assessment.
 
-> **Fictional and unbranded.** This is a demo. It contains no real insurer's data, material or branding, and it is not publicly hosted: it runs locally only.
+> **Fictional and unbranded.** This is a demo. It contains no real insurer's data, material or branding, and the app is not publicly hosted: it runs locally. Only the database is a managed Postgres (Supabase).
 
 | Folder | What |
 |---|---|
@@ -15,7 +15,10 @@ A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, P
 You need Docker Desktop (running), the .NET SDK (9 or 10) and Node.js 20 or newer.
 
 ```powershell
-# 1. Infrastructure: PostgreSQL (schema created automatically) + Kafka + Kafka UI
+# 0. Database: Supabase Postgres. Schema already applied (backend/db/001_init.sql).
+#    Store the DB password once per service with dotnet user-secrets (see backend/README.md, or the setup script prompts for it).
+
+# 1. Kafka + Kafka UI
 cd backend
 docker compose up -d
 

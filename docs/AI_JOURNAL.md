@@ -118,7 +118,7 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
      - topic `claims.events.v1`
      - demo emails `@insurer.test`
      - neutral teal UI theme
-  2. Moved the database to a **local Postgres container**, so nothing (not even data) needs a cloud service. Supabase remains an optional override.
+  2. The AI also proposed moving the database to a **local Postgres container**. ❌ **I overrode this and kept Supabase.** The rule bans public hosting of the *app*, and a managed database the app connects to privately is not that. The change was reverted; my Supabase data was never touched.
   3. Wrote this journal.
 - 🔍 After the rename: the frontend builds, 5/5 tests pass, and a grep for the old name finds no matches.
 
@@ -129,4 +129,5 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 - [ ] The end-to-end happy path in the UI with all three services running, plus the kill test
 - [ ] The open login 500: confirm the root cause once the clearer error message shows it
 - [ ] I can explain the outbox relay (`FOR UPDATE SKIP LOCKED`), the xmin concurrency, the reserve lifecycle, and why the Auth/Claims/Assessment/Settlement modules share one service
+- [ ] Be ready to explain why the managed DB (Supabase) is not "public hosting of the app"
 - [ ] Git history: older commits still contain the previous names. Decide whether to make the repo private or start a fresh repo
