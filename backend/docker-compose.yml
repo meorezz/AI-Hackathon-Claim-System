@@ -1,5 +1,20 @@
-# Local infrastructure only. The database is Supabase (cloud), so no Postgres container.
+# Local infrastructure: PostgreSQL + Kafka + Kafka UI. Everything runs on your machine (no public hosting).
 services:
+  postgres:
+    image: postgres:16-alpine
+    ports: ["5433:5432"]            # 5433 on the host to avoid clashing with any local Postgres
+    environment:
+      POSTGRES_DB: claims
+      POSTGRES_USER: claims
+      POSTGRES_PASSWORD: claims_dev  # local development only
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./db/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql:ro   # schema created on first start
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U claims -d claims"]
+      interval: 5s
+      retries: 10
+
   kafka:
     image: apache/kafka:3.8.0
     ports: ["9092:9092"]
@@ -24,3 +39,6 @@ services:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
     depends_on: [kafka]
+
+volumes:
+  pgdata:
