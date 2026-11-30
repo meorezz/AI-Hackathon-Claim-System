@@ -24,8 +24,15 @@ Step "Checking prerequisites"
 foreach ($tool in "dotnet", "docker", "npm") {
     if (-not (Get-Command $tool -ErrorAction SilentlyContinue)) { throw "$tool is not installed or not on PATH." }
 }
-docker info *> $null
-if ($LASTEXITCODE -ne 0) { throw "Docker Desktop is not running. Start it and run this script again." }
+# Windows PowerShell treats a native command's stderr as an error under "Stop", so relax it for this probe.
+$ErrorActionPreference = "Continue"
+docker info 2>&1 | Out-Null
+$dockerOk = ($LASTEXITCODE -eq 0)
+$ErrorActionPreference = "Stop"
+if (-not $dockerOk) {
+    Write-Host "Docker Desktop is not running. Start Docker Desktop, wait until it says 'Engine running', then run this script again." -ForegroundColor Yellow
+    exit 1
+}
 Write-Host "dotnet, docker, npm OK"
 
 # ---------- 1. secrets ----------
@@ -52,12 +59,17 @@ if (-not $SkipSecrets) {
 # ---------- 2. Kafka ----------
 Step "Starting Kafka (docker compose)"
 Push-Location $backend
+$ErrorActionPreference = "Continue"
 docker compose up -d
+$ErrorActionPreference = "Stop"
+if ($LASTEXITCODE -ne 0) { Pop-Location; throw "docker compose failed - see output above." }
 Pop-Location
 
 # ---------- 3. build once so the windows start fast ----------
 Step "Building backend"
+$ErrorActionPreference = "Continue"
 dotnet build (Join-Path $backend "Chubb.sln") -v quiet
+$ErrorActionPreference = "Stop"
 if ($LASTEXITCODE -ne 0) { throw "Backend build failed - see errors above." }
 
 if (-not (Test-Path (Join-Path $frontend "node_modules"))) {
