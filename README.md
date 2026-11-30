@@ -10,6 +10,25 @@ A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, P
 | [`chubb-frontend/`](chubb-frontend/README.md) | Angular 21 app for claimants, claims officers and managers |
 | [`docs/`](docs/) | [Design decisions](docs/DESIGN_DECISIONS.md) and the [AI working journal](docs/AI_JOURNAL.md) |
 
+## System architecture
+
+![System architecture: Angular app calls the .NET backend over REST; the backend publishes claim events to Kafka, consumed by the Notification and Analytics services](docs/architecture.png)
+
+| Layer | Component | Responsibility |
+|---|---|---|
+| **REST/HTTP**: user-facing, synchronous | **Angular application** (`chubb-frontend/`) | One app for claimants and claims staff. Each user sees only the screens for their role |
+| | **.NET backend**: Claims API (`ClaimsPlatform.Api`) | Authentication, Claims, Assessment and Settlement as modules of one service. Every user action is a REST call that returns its result immediately |
+| **Kafka**: asynchronous, background | **Kafka event broker**, topic `claims.events.v1` | Carries `ClaimSubmitted`, `ClaimAssigned`, `InformationRequested`, `InformationProvided`, `ClaimAssessed`, `ClaimApproved`, `ClaimRejected`, `ClaimSettled`. Keyed by claim ID, so each claim's events stay in order |
+| | **Notification Service** (`ClaimsPlatform.NotificationService`) | Email and SMS updates to claimants (stub senders that write to the log) |
+| | **Analytics Service** (`ClaimsPlatform.AnalyticsService`) | Builds a reporting read model from events and serves the workload, performance and liability-exposure dashboards |
+| **Data** | **PostgreSQL** (Supabase) | One database, one schema per service: `claims`, `notifications`, `analytics` |
+
+**Why REST here and Kafka there?** If a user is waiting for the answer (submit a claim, approve, settle), it goes over REST. If something else only needs to react (send a notification, update a dashboard), it's a Kafka event.
+
+The backend never publishes to Kafka directly from a request. It writes the event to an **outbox table in the same database transaction** as the claim change, and a background relay then publishes it. So an event is never lost, and never published for a change that was rolled back. The consumers ignore duplicate deliveries, so if Notification, Analytics or Kafka is down, claims still get processed, and the consumers catch up when they recover.
+
+Details: [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md)
+
 ## Run it locally
 
 You need Docker Desktop (running), the .NET SDK (9 or 10) and Node.js 20 or newer.
