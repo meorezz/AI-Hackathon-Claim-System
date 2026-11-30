@@ -64,7 +64,13 @@ app.UseExceptionHandler(e => e.Run(async ctx =>
         DbUpdateConcurrencyException => (StatusCodes.Status409Conflict, "This claim was changed by someone else. Reload and try again."),
         _ => (StatusCodes.Status500InternalServerError, "An unexpected error occurred.")
     };
-    await Results.Problem(title: title, statusCode: status).ExecuteAsync(ctx);
+    if (status == StatusCodes.Status500InternalServerError)
+        app.Logger.LogError(ex, "Unhandled exception on {Method} {Path}", ctx.Request.Method, ctx.Request.Path);
+    // Development only: show the real cause in the UI to speed up debugging. Never in production.
+    var detail = status == StatusCodes.Status500InternalServerError && app.Environment.IsDevelopment()
+        ? $"{ex?.GetType().Name}: {ex?.GetBaseException().Message}"
+        : null;
+    await Results.Problem(title: title, detail: detail, statusCode: status).ExecuteAsync(ctx);
 }));
 
 app.UseSerilogRequestLogging();

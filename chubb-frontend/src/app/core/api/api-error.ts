@@ -11,7 +11,12 @@ export function errorMessage(err: unknown): string {
     const first = Object.values(p.errors).flat()[0];
     if (first) return first;
   }
-  if (p.title) return p.title;
+  if (p.title) return p.detail ? `${p.title} ${p.detail}` : p.title;
+
+  // A 5xx with no ProblemDetails body did not come from our API: in dev it is the proxy failing to reach it.
+  if (err.status >= 500 && !p.title) {
+    return 'The API did not respond. Check the "Claims API :5080" window is running and open http://localhost:5080/health.';
+  }
 
   switch (err.status) {
     case 401: return 'Your session has expired. Please sign in again.';
