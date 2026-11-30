@@ -1,0 +1,4 @@
+{
+  "/api/v1/analytics": { "target": "http://localhost:5090", "secure": false, "changeOrigin": true },
+  "/api": { "target": "http://localhost:5080", "secure": false, "changeOrigin": true }
+}
