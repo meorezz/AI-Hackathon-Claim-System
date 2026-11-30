@@ -1,5 +1,5 @@
 <#
-  Chubb Claims Platform - local setup + run (Windows PowerShell)
+  APAC Claims Platform - local setup + run (Windows PowerShell)
 
   Usage (from the repo root):
       powershell -ExecutionPolicy Bypass -File .\setup-and-run.ps1          # first time: asks for the DB password
@@ -13,9 +13,9 @@
 param([switch]$SkipSecrets)
 $ErrorActionPreference = "Stop"
 $root     = Split-Path -Parent $MyInvocation.MyCommand.Path
-$backend  = Join-Path $root "chubb-backend"
-$frontend = Join-Path $root "chubb-frontend"
-$services = "Chubb.Api", "Chubb.NotificationService", "Chubb.AnalyticsService"
+$backend  = Join-Path $root "backend"
+$frontend = Join-Path $root "frontend"
+$services = "ClaimsPlatform.Api", "ClaimsPlatform.NotificationService", "ClaimsPlatform.AnalyticsService"
 
 function Step($msg) { Write-Host "`n==> $msg" -ForegroundColor Cyan }
 
@@ -68,7 +68,7 @@ Pop-Location
 # ---------- 3. build once so the windows start fast ----------
 Step "Building backend"
 $ErrorActionPreference = "Continue"
-dotnet build (Join-Path $backend "Chubb.sln") -v quiet
+dotnet build (Join-Path $backend "ClaimsPlatform.sln") -v quiet
 $ErrorActionPreference = "Stop"
 if ($LASTEXITCODE -ne 0) { throw "Backend build failed - see errors above." }
 
@@ -82,9 +82,9 @@ Step "Launching services in separate windows"
 function Launch($title, $dir, $cmd) {
     Start-Process powershell -ArgumentList "-NoExit", "-Command", "`$host.UI.RawUI.WindowTitle='$title'; Set-Location '$dir'; $cmd"
 }
-Launch "Claims API :5080"   $backend  "dotnet run --no-build --project src/Chubb.Api"
-Launch "Analytics :5090"    $backend  "dotnet run --no-build --project src/Chubb.AnalyticsService"
-Launch "Notifications"      $backend  "dotnet run --no-build --project src/Chubb.NotificationService"
+Launch "Claims API :5080"   $backend  "dotnet run --no-build --project src/ClaimsPlatform.Api"
+Launch "Analytics :5090"    $backend  "dotnet run --no-build --project src/ClaimsPlatform.AnalyticsService"
+Launch "Notifications"      $backend  "dotnet run --no-build --project src/ClaimsPlatform.NotificationService"
 Launch "Angular :4200"      $frontend "npm start"
 
 Step "Waiting for the Claims API to report healthy"
@@ -105,7 +105,7 @@ Write-Host @"
   API docs   http://localhost:5080/scalar/v1
   Kafka UI   http://localhost:8080
 
-  Demo users: claimant@example.com | officer1.my@chubb.test | manager.my@chubb.test
-  To stop: close the four windows, then 'docker compose down' in chubb-backend.
+  Demo users: claimant@example.com | officer1.my@insurer.test | manager.my@insurer.test
+  To stop: close the four windows, then 'docker compose down' in backend.
 "@ -ForegroundColor Green
 Start-Process "http://localhost:4200"

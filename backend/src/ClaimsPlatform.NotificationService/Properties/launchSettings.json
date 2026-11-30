@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "ClaimsPlatform.NotificationService": {
+      "commandName": "Project",
+      "environmentVariables": { "DOTNET_ENVIRONMENT": "Development" }
+    }
+  }
+}

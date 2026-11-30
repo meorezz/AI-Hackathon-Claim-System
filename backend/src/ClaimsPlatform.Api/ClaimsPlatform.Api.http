@@ -1,0 +1,80 @@
+# End-to-end happy path. Seeded users (Development): password Passw0rd!
+@api = http://localhost:5080
+@analytics = http://localhost:5090
+
+### 1. Claimant logs in
+# @name claimant
+POST {{api}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "claimant@example.com", "password": "Passw0rd!" }
+
+### 2. Report a motor incident in Malaysia
+# @name submit
+POST {{api}}/api/v1/claims
+Authorization: Bearer {{claimant.response.body.accessToken}}
+Content-Type: application/json
+
+{
+  "type": "Motor", "market": "MY", "policyNumber": "MY-MOT-000123",
+  "incidentDate": "2026-11-28", "incidentLocation": "Jalan Ampang, Kuala Lumpur",
+  "description": "Rear-ended at traffic light. Bumper and tail lamp damaged.", "estimatedLoss": 8500
+}
+
+### 3. Officer logs in and views the intake queue
+# @name officer
+POST {{api}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "officer1.my@insurer.test", "password": "Passw0rd!" }
+
+###
+GET {{api}}/api/v1/claims?unassigned=true
+Authorization: Bearer {{officer.response.body.accessToken}}
+
+### 4. Pick up
+POST {{api}}/api/v1/claims/{{submit.response.body.id}}/assign
+Authorization: Bearer {{officer.response.body.accessToken}}
+Content-Type: application/json
+
+{ "officerId": null }
+
+### 5. Assess (sets reserve), then approve and settle
+POST {{api}}/api/v1/claims/{{submit.response.body.id}}/assessment
+Authorization: Bearer {{officer.response.body.accessToken}}
+Content-Type: application/json
+
+{ "reserveAmount": 7800, "notes": "Workshop quote verified; liability clear (third party at fault)." }
+
+###
+POST {{api}}/api/v1/claims/{{submit.response.body.id}}/approve
+Authorization: Bearer {{officer.response.body.accessToken}}
+Content-Type: application/json
+
+{ "amount": 7800 }
+
+###
+POST {{api}}/api/v1/claims/{{submit.response.body.id}}/settle
+Authorization: Bearer {{officer.response.body.accessToken}}
+Content-Type: application/json
+
+{ "paymentReference": "PAY-2026-000981" }
+
+### 6. Claimant tracks the claim (timeline shows only claimant-visible steps)
+GET {{api}}/api/v1/claims/{{submit.response.body.id}}
+Authorization: Bearer {{claimant.response.body.accessToken}}
+
+### 7. Officer workload
+GET {{api}}/api/v1/workload/me
+Authorization: Bearer {{officer.response.body.accessToken}}
+
+### 8. Manager: exposure from the Analytics service
+# @name manager
+POST {{api}}/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "manager.my@insurer.test", "password": "Passw0rd!" }
+
+###
+GET {{analytics}}/api/v1/analytics/exposure
+Authorization: Bearer {{manager.response.body.accessToken}}
