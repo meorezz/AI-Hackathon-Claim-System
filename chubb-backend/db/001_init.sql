@@ -1,4 +1,4 @@
--- Chubb APAC Claims Platform: run once in Supabase > SQL Editor (project aacvcpzzhfhfuwefupyu).
+-- Chubb APAC Claims Platform: run once in Supabase > SQL Editor (project ganlqnmyyernjpeldrbf).
 -- One Postgres database, one schema per service. Each service only touches its own schema.
 --   claims         → Claims API (system of record + outbox)
 --   notifications  → Notification Service

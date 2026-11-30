@@ -194,7 +194,7 @@ You need the .NET 9 SDK and Docker.
 # 2. Secrets (never commit). Get the password from Supabase > Project Settings > Database.
 #    Run this in src/Chubb.Api, src/Chubb.NotificationService and src/Chubb.AnalyticsService:
 dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Postgres" "Host=db.aacvcpzzhfhfuwefupyu.supabase.co;Port=5432;Database=postgres;Username=postgres;Password=<PASSWORD>;SSL Mode=Require;Trust Server Certificate=true"
+dotnet user-secrets set "ConnectionStrings:Postgres" "Host=aws-1-ap-northeast-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.ganlqnmyyernjpeldrbf;Password=<PASSWORD>;SSL Mode=Require;Trust Server Certificate=true"
 #    (or export the variables from .env.example)
 
 # 3. Local Kafka (+ UI at http://localhost:8080)
@@ -215,7 +215,7 @@ In Development, demo users are seeded with the password `Passw0rd!`:
 - `officer1.my@chubb.test`, `officer2.my@chubb.test` (one pair per market: sg, my, th, id, hk, ph)
 - `manager.my@chubb.test` (one per market)
 
-> If your network has no IPv6, use the **Session pooler** connection string from Supabase > Connect: `Host=aws-0-<region>.pooler.supabase.com;Username=postgres.aacvcpzzhfhfuwefupyu;...`
+> If your network has no IPv6, use the **Session pooler** connection string from Supabase > Connect: `Host=aws-1-ap-northeast-1.pooler.supabase.com;Username=postgres.ganlqnmyyernjpeldrbf;...`
 
 ## API summary
 
