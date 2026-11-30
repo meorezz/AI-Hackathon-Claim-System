@@ -73,7 +73,7 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 - **Supabase:**
   - The AI's Supabase connector could not see my project, so it used the dashboard in the in-app browser after **I** signed in. It ran the schema, verified all 7 tables, and read the Session pooler connection details (IPv4-friendly).
   - I accidentally said "use framework" (meaning supabase-js in Angular). The AI asked instead of assuming; I confirmed the connection-string approach. ✅
-  - The AI refused to handle my DB password (correct). It wrote `setup-and-run.ps1`, which prompts for the password itself.
+  - The AI refused to handle my DB password (correct). It wrote `setup-and-run.ps1`, which prompts for the password itself. (I removed the script later, at 10:50, and prefer the plain manual commands in the README.)
 - The setup script failed because Docker wasn't running, and the AI's Docker check crashed in Windows PowerShell 5.1 (it treats stderr as an error). ⚠️ The AI fixed the script.
 
 ### 10:02 · Proving the async path

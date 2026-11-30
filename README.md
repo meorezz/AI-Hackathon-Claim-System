@@ -35,7 +35,7 @@ You need Docker Desktop (running), the .NET SDK (9 or 10) and Node.js 20 or newe
 
 ```powershell
 # 0. Database: Supabase Postgres. Schema already applied (chubb-backend/db/001_init.sql).
-#    Store the DB password once per service with dotnet user-secrets (see chubb-backend/README.md, or the setup script prompts for it).
+#    Store the DB password once per service with dotnet user-secrets (see chubb-backend/README.md).
 
 # 1. Kafka + Kafka UI
 cd chubb-backend
@@ -53,8 +53,6 @@ cd ../chubb-frontend
 npm install
 npm start
 ```
-
-Or run everything at once on Windows: `powershell -ExecutionPolicy Bypass -File .\setup-and-run.ps1`
 
 Demo users are seeded on first start. The password for all is `Passw0rd!`:
 - `claimant@example.com`
