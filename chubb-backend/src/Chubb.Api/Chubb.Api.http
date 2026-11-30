@@ -1,0 +1,17 @@
+@host = http://localhost:5080
+
+POST {{host}}/api/v1/policies
+Content-Type: application/json
+
+{
+  "holderName": "Tan Wei Ming",
+  "productCode": "TRAVEL",
+  "country": "MY",
+  "premium": 120.50,
+  "currency": "MYR",
+  "startDate": "2026-12-01",
+  "endDate": "2027-11-30"
+}
+
+###
+GET {{host}}/api/v1/policies?country=MY&page=1&pageSize=20
