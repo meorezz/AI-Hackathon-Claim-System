@@ -10,9 +10,9 @@ A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, P
 | [`chubb-frontend/`](chubb-frontend/README.md) | Angular 21 app for claimants, claims officers and managers |
 | [`docs/`](docs/) | [Design decisions](docs/DESIGN_DECISIONS.md) and the [AI working journal](docs/AI_JOURNAL.md) |
 
-## System architecture
+## System Claim Architecture
 
-![System architecture: Angular app calls the .NET backend over REST; the backend publishes claim events to Kafka, consumed by the Notification and Analytics services](docs/architecture.png)
+![System architecture: Angular app calls the .NET backend over REST; the backend publishes claim events to Kafka, consumed by the Notification and Analytics services](chubb-frontend/src/system%20claim%20architecture.png)
 
 | Layer | Component | Responsibility |
 |---|---|---|
