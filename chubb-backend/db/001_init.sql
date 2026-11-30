@@ -1,3 +1,4 @@
+-- Dialect: PostgreSQL (Supabase). Not T-SQL: SQL Server linters will report false errors.
 -- Chubb APAC Claims Platform: run once in Supabase > SQL Editor (project ganlqnmyyernjpeldrbf).
 -- One Postgres database, one schema per service. Each service only touches its own schema.
 --   claims         → Claims API (system of record + outbox)
