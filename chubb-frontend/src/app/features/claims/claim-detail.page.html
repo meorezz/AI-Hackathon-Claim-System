@@ -1,0 +1,192 @@
+<a class="back" [routerLink]="isStaff() ? '/workload' : '/my-claims'">← Back</a>
+<app-alert [message]="notice()" kind="ok" />
+<app-alert [message]="error()" />
+
+@if (claim(); as c) {
+  <div class="page-head">
+    <div>
+      <h1>{{ c.claimNumber }}</h1>
+      <p class="muted">{{ c.type }} claim · {{ c.market }} · policy {{ c.policyNumber }}</p>
+    </div>
+    <div class="right">
+      @if (isStaff() && c.priority === 'High') { <span class="badge high">High priority</span> }
+      <app-status-badge [status]="c.status" [staff]="isStaff()" />
+      <div class="muted small">Updated {{ lastLoaded() | date: 'mediumTime' }} · refreshes automatically</div>
+    </div>
+  </div>
+
+  <!-- ===== Claimant: progress tracker ===== -->
+  @if (!isStaff()) {
+    <ol class="steps card">
+      @for (s of steps; track s.label) {
+        <li [class.done]="s.reachedBy.includes(c.status)">
+          {{ s.label === 'Decision' && c.status === 'Rejected' ? 'Declined' : s.label }}
+        </li>
+      }
+    </ol>
+  }
+
+  <div class="detail-grid">
+    <div class="col">
+      <!-- ===== Information requests: the claimant's "to do" ===== -->
+      @if (openRequests().length > 0) {
+        <section class="card attention">
+          <h2>{{ isStaff() ? 'Waiting on claimant' : 'We need more information' }}</h2>
+          @for (r of openRequests(); track r.id) {
+            <div class="request">
+              <p><strong>{{ r.question }}</strong></p>
+              <p class="muted small">Asked {{ r.requestedAt | date: 'medium' }}</p>
+              @if (!isStaff()) {
+                <textarea rows="3" [formControl]="answerControl(r.id)" placeholder="Your answer"></textarea>
+                <button class="primary" [disabled]="answerControl(r.id).invalid || busy()" (click)="respond(r.id)">Send answer</button>
+              }
+            </div>
+          }
+        </section>
+      }
+
+      <!-- ===== Decision outcome ===== -->
+      @if (c.status === 'Approved' || c.status === 'Settled') {
+        <section class="card ok">
+          <h2>{{ c.status === 'Settled' ? 'Paid' : 'Approved' }}</h2>
+          <p>Approved amount: <strong>{{ c.approvedAmount | number: '1.2-2' }} {{ c.currency }}</strong></p>
+          @if (c.settledAt) {
+            <p>Paid {{ c.settledAt | date: 'medium' }} · reference {{ c.paymentReference }}</p>
+          } @else {
+            <p class="muted">Payment is being processed.</p>
+          }
+        </section>
+      }
+      @if (c.status === 'Rejected') {
+        <section class="card bad">
+          <h2>{{ isStaff() ? 'Rejected' : 'Claim declined' }}</h2>
+          <p>{{ c.decisionReason }}</p>
+        </section>
+      }
+
+      <section class="card">
+        <h2>Incident</h2>
+        <dl class="facts">
+          <dt>Date</dt><dd>{{ c.incidentDate | date: 'mediumDate' }}</dd>
+          <dt>Location</dt><dd>{{ c.incidentLocation }}</dd>
+          <dt>Estimated loss</dt><dd>{{ c.estimatedLoss | number: '1.2-2' }} {{ c.currency }}</dd>
+          <dt>Reported</dt><dd>{{ c.submittedAt | date: 'medium' }}</dd>
+        </dl>
+        <p class="description">{{ c.description }}</p>
+      </section>
+
+      @if (answeredRequests().length > 0) {
+        <section class="card">
+          <h2>Information exchanged</h2>
+          @for (r of answeredRequests(); track r.id) {
+            <div class="qa">
+              <p><strong>Q:</strong> {{ r.question }}</p>
+              <p><strong>A:</strong> {{ r.response }} <span class="muted small">({{ r.respondedAt | date: 'short' }})</span></p>
+            </div>
+          }
+        </section>
+      }
+    </div>
+
+    <div class="col">
+      <!-- ===== Staff: assessment facts + actions ===== -->
+      @if (isStaff()) {
+        <section class="card">
+          <h2>Handling</h2>
+          <dl class="facts">
+            <dt>Owner</dt><dd>{{ c.assignedOfficerId ? (ownedByMe() ? 'You' : 'Another officer') : 'Unassigned' }}</dd>
+            <dt>Reserve</dt><dd>{{ c.reserveAmount | number: '1.2-2' }} {{ c.currency }}</dd>
+            <dt>SLA due</dt><dd>{{ c.slaDueAt | date: 'medium' }}</dd>
+            @if (c.assessmentNotes) { <dt>Assessment</dt><dd>{{ c.assessmentNotes }}</dd> }
+          </dl>
+        </section>
+
+        @if (isOpen()) {
+          <section class="card actions-card">
+            <h2>Actions</h2>
+
+            @if (!c.assignedOfficerId) {
+              <button class="primary" [disabled]="busy()" (click)="pickUp()">Pick up this claim</button>
+            } @else if (!canAct()) {
+              <p class="muted">Assigned to another officer. Ask your manager to reassign it.</p>
+            } @else {
+              <div class="action-buttons">
+                @if (c.status === 'UnderReview' || c.status === 'Assessed' || c.status === 'AwaitingInformation') {
+                  <button (click)="open('info')">Request information</button>
+                }
+                @if (c.status === 'UnderReview' || c.status === 'Assessed') {
+                  <button (click)="open('assess')">{{ c.status === 'Assessed' ? 'Re-assess' : 'Assess' }}</button>
+                  <button class="danger" (click)="open('reject')">Reject</button>
+                }
+                @if (c.status === 'Assessed') {
+                  <button class="primary" (click)="open('approve')">Approve</button>
+                }
+                @if (c.status === 'Approved') {
+                  <button class="primary" (click)="open('settle')">Record payment</button>
+                }
+              </div>
+              @if (c.status === 'AwaitingInformation') {
+                <p class="muted small">Waiting on the claimant. The SLA clock is paused.</p>
+              }
+
+              @switch (panel()) {
+                @case ('info') {
+                  <div class="panel">
+                    <label>Question for the claimant <textarea rows="3" [formControl]="question"></textarea></label>
+                    <button class="primary" [disabled]="question.invalid || busy()" (click)="sendQuestion()">Send request</button>
+                  </div>
+                }
+                @case ('assess') {
+                  <div class="panel">
+                    <label>Reserve ({{ c.currency }}): the expected payout <input type="number" min="0" step="0.01" [formControl]="reserve" /></label>
+                    <label>Assessment notes (internal) <textarea rows="4" [formControl]="notes"></textarea></label>
+                    <button class="primary" [disabled]="reserve.invalid || notes.invalid || busy()" (click)="assess()">Save assessment</button>
+                  </div>
+                }
+                @case ('approve') {
+                  <div class="panel">
+                    <label>Amount to pay ({{ c.currency }}) <input type="number" min="1" step="0.01" [formControl]="amount" /></label>
+                    @if (approvalLimit() !== null && !auth.isManager()) {
+                      <p class="muted small">Your approval authority: {{ approvalLimit() | number: '1.0-0' }} {{ c.currency }}</p>
+                    }
+                    @if (overLimit()) { <p class="warn small">Above your authority. A manager must approve this claim.</p> }
+                    <button class="primary" [disabled]="amount.invalid || overLimit() || busy()" (click)="approve()">Approve claim</button>
+                  </div>
+                }
+                @case ('reject') {
+                  <div class="panel">
+                    <label>Reason (shown to the claimant) <textarea rows="3" [formControl]="reason"></textarea></label>
+                    <button class="danger" [disabled]="reason.invalid || busy()" (click)="reject()">Reject claim</button>
+                  </div>
+                }
+                @case ('settle') {
+                  <div class="panel">
+                    <p>Pay <strong>{{ c.approvedAmount | number: '1.2-2' }} {{ c.currency }}</strong></p>
+                    <label>Payment reference <input [formControl]="paymentRef" /></label>
+                    <button class="primary" [disabled]="paymentRef.invalid || busy()" (click)="settle()">Record payment</button>
+                  </div>
+                }
+              }
+            }
+          </section>
+        }
+      }
+
+      <!-- ===== Timeline: full for staff, customer-visible steps for claimant ===== -->
+      <section class="card">
+        <h2>Timeline</h2>
+        <ol class="timeline">
+          @for (t of c.timeline.slice().reverse(); track $index) {
+            <li>
+              <strong>{{ eventLabel(t.eventType) }}</strong>
+              <span class="muted small">{{ t.occurredAt | date: 'medium' }}</span>
+              @if (t.note) { <p>{{ t.note }}</p> }
+            </li>
+          }
+        </ol>
+      </section>
+    </div>
+  </div>
+} @else if (!error()) {
+  <p class="muted">Loading claim…</p>
+}
