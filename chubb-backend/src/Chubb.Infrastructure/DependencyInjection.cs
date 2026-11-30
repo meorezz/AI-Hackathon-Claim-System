@@ -1,4 +1,5 @@
 using Chubb.Application;
+using Chubb.Infrastructure.Auth;
 using Chubb.Infrastructure.Messaging;
 using Chubb.Infrastructure.Persistence;
 using Confluent.Kafka;
@@ -10,18 +11,20 @@ namespace Chubb.Infrastructure;
 
 public static class DependencyInjection
 {
-    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config, bool publishOutbox)
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration config)
     {
         var pg = config.GetConnectionString("Postgres")
                  ?? throw new InvalidOperationException("ConnectionStrings:Postgres is not configured (Supabase).");
 
-        services.AddDbContext<AppDbContext>(o => o.UseNpgsql(pg, n => n.EnableRetryOnFailure(3)));
+        // No EnableRetryOnFailure: the outbox relay uses explicit transactions, which the retrying strategy rejects.
+        services.AddDbContext<AppDbContext>(o => o.UseNpgsql(pg, n => n.MigrationsHistoryTable("__ef_migrations", "claims")));
         services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<AppDbContext>());
-        services.AddScoped<IPolicyRepository, PolicyRepository>();
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<IClaimRepository, ClaimRepository>();
 
-        var redis = config.GetConnectionString("Redis");
-        if (string.IsNullOrWhiteSpace(redis)) services.AddDistributedMemoryCache();
-        else services.AddStackExchangeRedisCache(o => o.Configuration = redis);
+        services.Configure<JwtOptions>(config.GetSection("Jwt"));
+        services.AddSingleton<IPasswordHasher, PasswordHasherAdapter>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
 
         services.AddSingleton<IProducer<string, string>>(_ => new ProducerBuilder<string, string>(new ProducerConfig
         {
@@ -29,8 +32,7 @@ public static class DependencyInjection
             EnableIdempotence = true,
             Acks = Acks.All
         }).Build());
-
-        if (publishOutbox) services.AddHostedService<OutboxPublisher>();
+        services.AddHostedService<OutboxPublisher>();
         return services;
     }
 }
