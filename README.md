@@ -1,4 +1,4 @@
-# APAC Claims Platform
+# AI Hackathon: APAC Claims Platform
 
 A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, PH), built as a time-boxed engineering assessment.
 
@@ -6,17 +6,17 @@ A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, P
 
 | Folder | What |
 |---|---|
-| [`chubb-backend/`](chubb-backend/README.md) | .NET 9: Claims API (REST), Notification and Analytics services, Kafka events through a transactional outbox, PostgreSQL |
-| [`chubb-frontend/`](chubb-frontend/README.md) | Angular 21 app for claimants, claims officers and managers |
+| [`backend/`](backend/README.md) | .NET 9: Claims API (REST), Notification and Analytics services, Kafka events through a transactional outbox, PostgreSQL |
+| [`frontend/`](frontend/README.md) | Angular 21 app for claimants, claims officers and managers |
 | [`docs/`](docs/) | [Design decisions](docs/DESIGN_DECISIONS.md) and the [AI working journal](docs/AI_JOURNAL.md) |
 
 ## System Claim Architecture
 
-![System architecture: Angular app calls the .NET backend over REST; the backend publishes claim events to Kafka, consumed by the Notification and Analytics services](chubb-frontend/src/system%20claim%20architecture.png)
+![System architecture: Angular app calls the .NET backend over REST; the backend publishes claim events to Kafka, consumed by the Notification and Analytics services](frontend/src/system%20claim%20architecture.png)
 
 | Layer | Component | Responsibility |
 |---|---|---|
-| **REST/HTTP**: user-facing, synchronous | **Angular application** (`chubb-frontend/`) | One app for claimants and claims staff. Each user sees only the screens for their role |
+| **REST/HTTP**: user-facing, synchronous | **Angular application** (`frontend/`) | One app for claimants and claims staff. Each user sees only the screens for their role |
 | | **.NET backend**: Claims API (`ClaimsPlatform.Api`) | Authentication, Claims, Assessment and Settlement as modules of one service. Every user action is a REST call that returns its result immediately |
 | **Kafka**: asynchronous, background | **Kafka event broker**, topic `claims.events.v1` | Carries `ClaimSubmitted`, `ClaimAssigned`, `InformationRequested`, `InformationProvided`, `ClaimAssessed`, `ClaimApproved`, `ClaimRejected`, `ClaimSettled`. Keyed by claim ID, so each claim's events stay in order |
 | | **Notification Service** (`ClaimsPlatform.NotificationService`) | Email and SMS updates to claimants (stub senders that write to the log) |
@@ -34,11 +34,11 @@ Details: [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md)
 You need Docker Desktop (running), the .NET SDK (9 or 10) and Node.js 20 or newer.
 
 ```powershell
-# 0. Database: Supabase Postgres. Schema already applied (chubb-backend/db/001_init.sql).
-#    Store the DB password once per service with dotnet user-secrets (see chubb-backend/README.md).
+# 0. Database: Supabase Postgres. Schema already applied (backend/db/001_init.sql).
+#    Store the DB password once per service with dotnet user-secrets (see backend/README.md).
 
 # 1. Kafka + Kafka UI
-cd chubb-backend
+cd backend
 docker compose up -d
 
 # 2. Claims API (http://localhost:5080, docs at /scalar/v1)
@@ -49,7 +49,7 @@ dotnet run --project src/ClaimsPlatform.AnalyticsService
 dotnet run --project src/ClaimsPlatform.NotificationService
 
 # 4. Frontend (http://localhost:4200)
-cd ../chubb-frontend
+cd ../frontend
 npm install
 npm start
 ```
@@ -61,6 +61,6 @@ Demo users are seeded on first start. The password for all is `Passw0rd!`:
 
 ## Tests
 ```powershell
-cd chubb-backend;  dotnet test          # unit + integration (integration tests need Docker)
-cd chubb-frontend; npm test
+cd backend;  dotnet test          # unit + integration (integration tests need Docker)
+cd frontend; npm test
 ```

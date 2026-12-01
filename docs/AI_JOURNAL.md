@@ -100,7 +100,7 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 - ❌ **Overrode:** the AI started adding `npm run dev` wrappers (root `package.json` + `concurrently`). I only wanted the plain commands to run the app, so the AI reverted everything it had added.
 
 ### 10:21 · Deployment
-- **Asked:** deploy the whole project to Vercel as "ChubbAPAC-Claim".
+- **Asked:** deploy the whole project to Vercel under a branded project name.
 - **AI:** explained that Vercel can host the Angular app, but not (classically) the .NET services or Kafka. It then found Vercel's newer container/daemon support.
 - ❌ **I stopped it before anything was deployed**, and then re-read the brief: **"NO PUBLIC HOSTING"**. Deploying would have breached the rules.
 
@@ -113,7 +113,7 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 - ⚠️ This was an AI-introduced compliance issue. The AI had taken the company name from my folder and brief and used it throughout. I should have caught it earlier.
 - ✅ **Fixes I approved:**
   1. Renamed everything to a neutral "APAC Claims Platform":
-     - folders `backend/` and `frontend/` (later reverted, see 10:37)
+     - folders `backend/` and `frontend/`
      - `ClaimsPlatform.*` projects
      - topic `claims.events.v1`
      - demo emails `@insurer.test`
@@ -123,8 +123,14 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 - 🔍 After the rename: the frontend builds, 5/5 tests pass, and a grep for the old name finds no matches.
 
 ### 10:37 · Folder names
-- ❌ **Overrode:** I asked to restore the folder names `chubb-backend/` and `chubb-frontend/`. The AI flagged that this reintroduces the company name. I kept them anyway.
+- ❌ **Overrode:** I asked to restore the company-named folder names. The AI flagged that this reintroduces the company name. I kept them for a while.
 - The UI, C# projects (`ClaimsPlatform.*`), Kafka topic and demo data stay neutral.
+
+### 2 Dec · Final branding sweep
+- I asked to remove the company name from every file, including the folder names and the repo title.
+- The AI renamed the folders back to `backend/` and `frontend/` and updated every reference.
+- The repository is renamed to `AI-Hackathon`. I renamed it on GitHub and locally myself; the AI can't reach those.
+- Older commits in the git history still contain the previous names.
 
 ---
 
@@ -133,6 +139,5 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 - [ ] The end-to-end happy path in the UI with all three services running, plus the kill test
 - [ ] The open login 500: confirm the root cause once the clearer error message shows it
 - [ ] I can explain the outbox relay (`FOR UPDATE SKIP LOCKED`), the xmin concurrency, the reserve lifecycle, and why the Auth/Claims/Assessment/Settlement modules share one service
-- [ ] Be ready to explain the folder-name decision (10:37)
 - [ ] Be ready to explain why the managed DB (Supabase) is not "public hosting of the app"
 - [ ] Git history: older commits still contain the previous names. Decide whether to make the repo private or start a fresh repo

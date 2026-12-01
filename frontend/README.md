@@ -1,6 +1,6 @@
 # APAC Claims: Angular frontend
 
-One Angular 21 app (standalone components, signals, lazy routes) serves both audiences against the .NET backend in `../chubb-backend`.
+One Angular 21 app (standalone components, signals, lazy routes) serves both audiences against the .NET backend in `../backend`.
 
 | Audience | Screens |
 |---|---|
@@ -42,7 +42,7 @@ src/app/
 ## Run
 
 ```bash
-# Backend first (see ../chubb-backend/README.md): Claims API on :5080, Analytics on :5090, Kafka via docker compose
+# Backend first (see ../backend/README.md): Claims API on :5080, Analytics on :5090, Kafka via docker compose
 npm install
 npm start            # http://localhost:4200
 npm test             # Vitest
