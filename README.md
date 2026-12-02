@@ -1,4 +1,4 @@
-# AI Hackathon: APAC Claims Platform
+# AI-Hackathon-Claim-System
 
 A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, PH), built as a time-boxed engineering assessment.
 

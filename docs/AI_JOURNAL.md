@@ -129,7 +129,7 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 ### 2 Dec · Final branding sweep
 - I asked to remove the company name from every file, including the folder names and the repo title.
 - The AI renamed the folders back to `backend/` and `frontend/` and updated every reference.
-- The repository is renamed to `AI-Hackathon`. I renamed it on GitHub and locally myself; the AI can't reach those.
+- The repository is renamed to `AI-Hackathon-Claim-System`. I renamed it on GitHub and locally myself; the AI can't reach those.
 - Older commits in the git history still contain the previous names.
 
 ---
