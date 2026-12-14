@@ -7,6 +7,10 @@ using Microsoft.IdentityModel.Tokens;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Optional, gitignored per-developer overrides (see appsettings.Local.example.json).
+// Added last, so it wins over appsettings*.json, user-secrets and environment variables.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 var config = builder.Configuration;
 
 builder.Services.AddDbContext<AnalyticsDbContext>(o => o.UseNpgsql(config.GetConnectionString("Postgres")));
