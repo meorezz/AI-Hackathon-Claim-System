@@ -217,6 +217,18 @@ In Development, demo users are seeded with the password `Passw0rd!`:
 
 > If your network has no IPv6, use the **Session pooler** connection string from Supabase > Connect: `Host=aws-1-ap-northeast-1.pooler.supabase.com;Username=postgres.ganlqnmyyernjpeldrbf;...`
 
+### Troubleshooting the database connection
+
+If the database can't be reached, the API exits at startup with one `FTL` line that names the host and user (never the password) and what to fix.
+
+| Error | Cause | Fix |
+|---|---|---|
+| `(ENOTFOUND) tenant/user postgres.<ref> not found` / `Tenant or user not found` | The Supabase pooler has no project with that ref in that region. The project is **paused** (free projects pause after a week idle) or deleted, or Host/Username belong to different projects. | Open the Supabase dashboard. If the project is paused, click **Restore** and wait until it is healthy. Otherwise copy the **Session pooler** string from **Connect** and set it again with `dotnet user-secrets set "ConnectionStrings:Postgres" "..."` in all three service folders. |
+| `28P01 password authentication failed` | Wrong password. | Reset it in **Project Settings > Database** and update the user secret. |
+| `Connection refused` / `No such host` | Host unreachable. | Check Host and your network. On IPv4-only networks use the pooler host, not `db.<ref>.supabase.co`. |
+
+A new project gets a new ref and may be in a different region, so both `Host` and `Username` change. Run `db/001_init.sql` in its SQL Editor before starting the API.
+
 ## API summary
 
 | Method | Route | Who |
