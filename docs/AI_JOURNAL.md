@@ -132,12 +132,27 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 - The repository is renamed to `AI-Hackathon-Claim-System`. I renamed it on GitHub and locally myself; the AI can't reach those.
 - Older commits in the git history still contain the previous names.
 
+### 14 Dec · Kafka audit against the brief
+- **Asked:** re-check that Kafka is implemented the way the brief asks, then fix the gaps and write a Kafka guide.
+- **AI:** the brief only asks to use REST and Kafka and explain the split; that is met. It found robustness gaps:
+  - no test proved an event actually reached Kafka (the test only counted outbox rows)
+  - a failed dead-letter publish could stop a consumer
+  - the outbox comment claimed parallel relays were safe, but `SKIP LOCKED` lets a later event of a claim overtake an earlier one
+  - topics relied on auto-create
+- **My Kafka UI showed an extra empty topic with the old company prefix.** Cause: the old topic name from before the 30 Nov rename, still on my local broker. The code only uses `claims.events.v1`.
+- ✅ **Accepted:**
+  - advisory lock so one relay publishes at a time
+  - DLQ failure no longer commits or kills the consumer
+  - `kafka-init` creates exactly `claims.events.v1` and `.dlq`, broker auto-create off, Kafka healthcheck
+  - integration test that reads the events back from Kafka; idempotency tests for both consumers
+  - `docs/KAFKA.md`
+
 ---
 
 ## What I'd verify / defend before the walkthrough
 - [ ] `dotnet build` + `dotnet test` on a clean clone (the backend was never compiled by the AI)
 - [ ] The end-to-end happy path in the UI with all three services running, plus the kill test
 - [ ] The open login 500: confirm the root cause once the clearer error message shows it
-- [ ] I can explain the outbox relay (`FOR UPDATE SKIP LOCKED`), the xmin concurrency, the reserve lifecycle, and why the Auth/Claims/Assessment/Settlement modules share one service
+- [ ] I can explain the outbox relay (advisory lock, single active relay), the xmin concurrency, the reserve lifecycle, and why the Auth/Claims/Assessment/Settlement modules share one service
 - [ ] Be ready to explain why the managed DB (Supabase) is not "public hosting of the app"
 - [ ] Git history: older commits still contain the previous names. Decide whether to make the repo private or start a fresh repo

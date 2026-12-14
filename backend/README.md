@@ -95,7 +95,7 @@ Auth sits inside the Claims API for now: it issues JWTs, and Analytics validates
 
 ### Making the events reliable
 1. **Transactional outbox.** The claim change, its timeline entry and the event row are committed in **one** Postgres transaction. An event is never lost, and none is ever published for a change that rolled back.
-2. **Relay.** `OutboxPublisher` uses `FOR UPDATE SKIP LOCKED`, so API replicas can relay in parallel. The producer is idempotent with `acks=all`. On a failure the batch stops, which keeps each claim's events in order.
+2. **Relay.** `OutboxPublisher` takes a Postgres advisory lock each pass, so only one API replica relays at a time and per-claim order holds. The producer is idempotent with `acks=all`. On a failure the batch stops, which keeps each claim's events in order.
 3. **Ordering.** The message key is `ClaimId`, so all events for one claim land in the same partition, in order.
 4. **Consumers** commit offsets manually after handling, so delivery is at-least-once and handlers are idempotent:
    - Notifications keep a ledger keyed by EventId.

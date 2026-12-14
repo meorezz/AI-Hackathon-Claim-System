@@ -4,6 +4,9 @@ public static class Topics
 {
     /// <summary>All claim lifecycle events. Key = ClaimId so a claim's events stay ordered in one partition.</summary>
     public const string ClaimEvents = "claims.events.v1";
+
+    /// <summary>Messages a consumer could not process after its retries. Inspect, fix, then replay.</summary>
+    public const string ClaimEventsDeadLetter = ClaimEvents + ".dlq";
 }
 
 public static class Headers

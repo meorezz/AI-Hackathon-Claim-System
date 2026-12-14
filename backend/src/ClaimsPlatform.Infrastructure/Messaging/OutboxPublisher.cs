@@ -11,12 +11,17 @@ namespace ClaimsPlatform.Infrastructure.Messaging;
 
 /// <summary>
 /// Relays committed outbox rows to Kafka. Runs inside the Claims API process.
-/// FOR UPDATE SKIP LOCKED lets several API replicas relay in parallel without double-sending a row.
+/// Only one relay is active at a time: each pass takes a transaction-scoped Postgres advisory lock,
+/// and replicas that don't get it skip the pass. That keeps each claim's events in order even with
+/// several API replicas (parallel relays could otherwise publish a later event before an earlier one).
 /// Delivery is at-least-once; consumers dedupe on message-id (= EventId).
 /// </summary>
 public sealed class OutboxPublisher(IServiceScopeFactory scopes, IProducer<string, string> producer, ILogger<OutboxPublisher> log)
     : BackgroundService
 {
+    /// <summary>Arbitrary constant that identifies the outbox relay lock.</summary>
+    private const long RelayLockKey = 0x0C1A_1305;
+
     protected override async Task ExecuteAsync(CancellationToken stop)
     {
         while (!stop.IsCancellationRequested)
@@ -28,8 +33,18 @@ public sealed class OutboxPublisher(IServiceScopeFactory scopes, IProducer<strin
                 var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
                 await using var tx = await db.Database.BeginTransactionAsync(stop);
 
+                var isRelay = await db.Database
+                    .SqlQueryRaw<bool>("SELECT pg_try_advisory_xact_lock({0}) AS \"Value\"", RelayLockKey)
+                    .SingleAsync(stop);
+                if (!isRelay)
+                {
+                    await tx.RollbackAsync(stop);
+                    await Task.Delay(TimeSpan.FromSeconds(1), stop);
+                    continue;
+                }
+
                 var batch = await db.Outbox
-                    .FromSqlRaw("""SELECT * FROM claims.outbox WHERE "PublishedAt" IS NULL ORDER BY "OccurredAt" LIMIT 100 FOR UPDATE SKIP LOCKED""")
+                    .FromSqlRaw("""SELECT * FROM claims.outbox WHERE "PublishedAt" IS NULL ORDER BY "OccurredAt", "Id" LIMIT 100""")
                     .ToListAsync(stop);
 
                 foreach (var m in batch)
