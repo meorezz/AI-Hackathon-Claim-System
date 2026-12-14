@@ -89,7 +89,12 @@ if (app.Environment.IsDevelopment() && config.GetValue("Database:SeedDemoData", 
 {
     await using var scope = app.Services.CreateAsyncScope();
     var sp = scope.ServiceProvider;
-    await DevSeeder.SeedAsync(sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<IPasswordHasher>(), sp.GetRequiredService<TimeProvider>());
+    var added = await DevSeeder.SeedAsync(sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<IPasswordHasher>(), sp.GetRequiredService<TimeProvider>());
+    app.Logger.LogInformation("Dev seed: {Added} demo account(s) added (password {Password}).", added, DevSeeder.DemoPassword);
+}
+else
+{
+    app.Logger.LogInformation("Dev seed skipped (environment {Env}). Demo logins exist only if seeded earlier.", app.Environment.EnvironmentName);
 }
 
 app.Run();
