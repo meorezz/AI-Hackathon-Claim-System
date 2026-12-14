@@ -65,6 +65,7 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
 | TS: "rootDir must be explicitly set" (TypeScript 6 in VS Code) | The scaffolded tsconfig | Added `rootDir: ./src` ✅ |
 | `dotnet restore`: "Unable to find a project to restore" | ⚠️ **AI mistake:** a hand-written `.sln` with no project build configurations | Regenerated a proper solution file ✅ |
 | Only the .NET 10 SDK installed, but the projects target net9.0 | Mismatch with my environment | `RollForward=Major` + `global.json` ✅ (chose this over retargeting, to keep package versions stable) |
+| VS Code: "selected SDK 10.0.405, which does not satisfy sdk.version 9.0.100 with rollForward latestMajor" | The `global.json` pin from the row above; editor tooling rejected SDK 10 even though `latestMajor` allows it | Removed `global.json` (net9.0 builds on SDK 9 or 10; `RollForward=Major` still covers the runtime) ✅ |
 | CS1061 `UseEnvironment` in integration tests | ⚠️ **AI mistake:** a missing `using Microsoft.AspNetCore.Hosting` | Added it ✅ |
 | VS Code: "Failed to restore NuGet packages" | The C# Dev Kit had auto-generated a stale solution | `.vscode/settings.json` → `dotnet.defaultSolution` ✅ |
 

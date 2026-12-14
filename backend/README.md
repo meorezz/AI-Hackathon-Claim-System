@@ -186,7 +186,7 @@ db/001_init.sql              Schema for Supabase
 ```
 
 ## 11. Run it
-You need the .NET 9 SDK and Docker.
+You need the .NET SDK (9 or 10) and Docker.
 
 ```bash
 # 1. Schema: Supabase dashboard > SQL Editor > paste db/001_init.sql > Run
