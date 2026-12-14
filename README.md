@@ -14,6 +14,8 @@ A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, P
 
 ![System architecture: Angular app calls the .NET backend over REST; the backend publishes claim events to Kafka, consumed by the Notification and Analytics services](frontend/src/system%20claim%20architecture.png)
 
+_The diagram is simplified: it shows the four headline events. All eight lifecycle events go on the one topic `claims.events.v1`, listed in the table below. In Kafka UI you should see only `claims.events.v1` and its dead-letter topic `claims.events.v1.dlq`._
+
 | Layer | Component | Responsibility |
 |---|---|---|
 | **REST/HTTP**: user-facing, synchronous | **Angular application** (`frontend/`) | One app for claimants and claims staff. Each user sees only the screens for their role |
@@ -27,7 +29,7 @@ A motor and property claims platform for six APAC markets (SG, MY, TH, ID, HK, P
 
 The backend never publishes to Kafka directly from a request. It writes the event to an **outbox table in the same database transaction** as the claim change, and a background relay then publishes it. So an event is never lost, and never published for a change that was rolled back. The consumers ignore duplicate deliveries, so if Notification, Analytics or Kafka is down, claims still get processed, and the consumers catch up when they recover.
 
-Details: [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md)
+Details: [docs/DESIGN_DECISIONS.md](docs/DESIGN_DECISIONS.md). New to Kafka? [docs/KAFKA.md](docs/KAFKA.md) explains what it is, how this system uses it, and how to watch events in Kafka UI.
 
 ## Run it locally
 
@@ -37,7 +39,7 @@ You need Docker Desktop (running), the .NET SDK (9 or 10) and Node.js 20 or newe
 # 0. Database: Supabase Postgres. Schema already applied (backend/db/001_init.sql).
 #    Store the DB password once per service with dotnet user-secrets (see backend/README.md).
 
-# 1. Kafka + Kafka UI
+# 1. Kafka (creates topics claims.events.v1 and claims.events.v1.dlq) + Kafka UI on http://localhost:8080
 cd backend
 docker compose up -d
 

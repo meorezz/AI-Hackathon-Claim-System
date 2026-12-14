@@ -3,7 +3,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Text;
 using ClaimsPlatform.Application;
+using ClaimsPlatform.Contracts;
+using Confluent.Kafka;
+using ContractHeaders = ClaimsPlatform.Contracts.Headers;
 using ClaimsPlatform.Domain;
 using ClaimsPlatform.Infrastructure.Persistence;
 using FluentAssertions;
@@ -17,7 +21,7 @@ using Xunit;
 
 namespace ClaimsPlatform.IntegrationTests;
 
-/// <summary>Full HTTP → domain → Postgres → outbox path against throwaway containers. Never touches Supabase.</summary>
+/// <summary>Full HTTP → domain → Postgres → outbox → Kafka path against throwaway containers. Never touches Supabase.</summary>
 public sealed class ClaimsApiTests : IAsyncLifetime
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
@@ -84,6 +88,57 @@ public sealed class ClaimsApiTests : IAsyncLifetime
         using var scope = _factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         (await db.Outbox.CountAsync(o => o.Key == id.ToString())).Should().Be(5);
+    }
+
+    [Fact]
+    public async Task Outbox_relay_publishes_claim_events_to_kafka_in_order_with_headers()
+    {
+        var claimant = await LoginAs("claimant@example.com");
+        var officer = await LoginAs("officer1.my@insurer.test");
+        var created = await (await claimant.PostAsJsonAsync("/api/v1/claims", Motor(), Json)).Content.ReadFromJsonAsync<ClaimDetailDto>(Json);
+        var id = created!.Id;
+        (await officer.PostAsJsonAsync($"/api/v1/claims/{id}/assign", new AssignClaimRequest(null), Json)).EnsureSuccessStatusCode();
+        (await officer.PostAsJsonAsync($"/api/v1/claims/{id}/reject", new RejectClaimRequest("Not covered"), Json)).EnsureSuccessStatusCode();
+
+        // 1. The relay marks every outbox row for this claim as published.
+        var deadline = DateTime.UtcNow.AddSeconds(30);
+        while (true)
+        {
+            using var scope = _factory.Services.CreateScope();
+            var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+            if (await db.Outbox.AnyAsync(o => o.Key == id.ToString()) &&
+                !await db.Outbox.AnyAsync(o => o.Key == id.ToString() && o.PublishedAt == null)) break;
+            if (DateTime.UtcNow > deadline) throw new TimeoutException("Outbox rows were not published to Kafka");
+            await Task.Delay(250);
+        }
+
+        // 2. The events are really on the topic, keyed by claim, in lifecycle order, with the contract headers.
+        using var consumer = new ConsumerBuilder<string, string>(new ConsumerConfig
+        {
+            BootstrapServers = _kafka.GetBootstrapAddress(),
+            GroupId = $"test-{Guid.NewGuid()}",
+            AutoOffsetReset = AutoOffsetReset.Earliest,
+            EnableAutoCommit = false
+        }).Build();
+        consumer.Subscribe(Topics.ClaimEvents);
+
+        var received = new List<ConsumeResult<string, string>>();
+        deadline = DateTime.UtcNow.AddSeconds(30);
+        while (received.Count < 3 && DateTime.UtcNow < deadline)
+        {
+            var cr = consumer.Consume(TimeSpan.FromSeconds(1));
+            if (cr?.Message?.Key == id.ToString()) received.Add(cr);
+        }
+        consumer.Close();
+
+        received.Select(r => Encoding.UTF8.GetString(r.Message.Headers.GetLastBytes(ContractHeaders.EventType)))
+            .Should().Equal("ClaimSubmitted", "ClaimAssigned", "ClaimRejected");
+        received.Select(r => r.Partition.Value).Distinct().Should().ContainSingle("one key always maps to one partition");
+
+        var last = JsonSerializer.Deserialize<ClaimEvent>(received[^1].Message.Value, new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+        last.ClaimId.Should().Be(id);
+        last.Status.Should().Be("Rejected");
+        Encoding.UTF8.GetString(received[^1].Message.Headers.GetLastBytes(ContractHeaders.MessageId)).Should().Be(last.EventId.ToString());
     }
 
     [Fact]
