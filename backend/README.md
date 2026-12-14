@@ -191,11 +191,7 @@ You need the .NET 9 SDK and Docker.
 ```bash
 # 1. Schema: Supabase dashboard > SQL Editor > paste db/001_init.sql > Run
 
-# 2. Secrets (never commit). Get the password from Supabase > Project Settings > Database.
-#    Run this in src/ClaimsPlatform.Api, src/ClaimsPlatform.NotificationService and src/ClaimsPlatform.AnalyticsService:
-dotnet user-secrets init
-dotnet user-secrets set "ConnectionStrings:Postgres" "Host=aws-1-ap-northeast-1.pooler.supabase.com;Port=5432;Database=postgres;Username=postgres.ganlqnmyyernjpeldrbf;Password=<PASSWORD>;SSL Mode=Require;Trust Server Certificate=true"
-#    (or export the variables from .env.example)
+# 2. Secrets (never commit): create appsettings.Local.json in each service. See "Local database password" below.
 
 # 3. Local Kafka (+ UI at http://localhost:8080)
 docker compose up -d
@@ -216,6 +212,32 @@ In Development, demo users are seeded with the password `Passw0rd!`:
 - `manager.my@insurer.test` (one per market)
 
 > If your network has no IPv6, use the **Session pooler** connection string from Supabase > Connect: `Host=aws-1-ap-northeast-1.pooler.supabase.com;Username=postgres.ganlqnmyyernjpeldrbf;...`
+
+## Local database password (Windows / PowerShell)
+
+Each service reads an optional, **gitignored** `appsettings.Local.json` from its project folder. It is loaded last, so it wins over `appsettings.json`, user-secrets and environment variables. A stale user-secret or env var can no longer hide the password you set.
+
+```powershell
+# From the backend folder: create the three local files from the committed examples
+foreach ($p in "Api","NotificationService","AnalyticsService") {
+  Copy-Item "src\ClaimsPlatform.$p\appsettings.Local.example.json" "src\ClaimsPlatform.$p\appsettings.Local.json"
+}
+notepad src\ClaimsPlatform.Api\appsettings.Local.json   # replace YOUR_SUPABASE_DB_PASSWORD, save
+# Copy the edited API file to the other two services
+Copy-Item src\ClaimsPlatform.Api\appsettings.Local.json src\ClaimsPlatform.NotificationService\
+Copy-Item src\ClaimsPlatform.Api\appsettings.Local.json src\ClaimsPlatform.AnalyticsService\
+
+git status   # appsettings.Local.json must NOT be listed
+dotnet run --project src/ClaimsPlatform.Api
+```
+
+Password tips (most `28P01 password authentication failed` errors come from one of these):
+- Get it from Supabase > Project Settings > Database > **Reset database password**. Wait a minute after a reset before retrying; the pooler takes a moment to pick it up.
+- Use the **Session pooler** host (port 5432) with the username `postgres.<project-ref>`, in the `Key=Value;` format shown in the example. Do not paste the `postgresql://...` URI, and do not URL-encode the password (`%40` etc. is only for URIs).
+- Easiest: reset to a password of letters and digits only. If it contains `;` or `'`, wrap it in single quotes (`Password='p;ss'`, doubling any `'` inside). If it contains `"` or `\`, escape it for JSON (`\"`, `\\`).
+- To clear old values you set earlier: `dotnet user-secrets clear --project src/ClaimsPlatform.Api` and `Remove-Item Env:ConnectionStrings__Postgres -ErrorAction SilentlyContinue` (they are overridden anyway, but this avoids confusion).
+
+If a real password or key was ever committed, rotate it in Supabase; deleting the file does not remove it from git history.
 
 ## API summary
 

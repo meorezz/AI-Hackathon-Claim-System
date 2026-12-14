@@ -15,6 +15,10 @@ using Scalar.AspNetCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Optional, gitignored per-developer overrides (see appsettings.Local.example.json).
+// Added last, so it wins over appsettings*.json, user-secrets and environment variables.
+builder.Configuration.AddJsonFile("appsettings.Local.json", optional: true, reloadOnChange: true);
 var config = builder.Configuration;
 
 builder.Host.UseSerilog((ctx, cfg) => cfg.ReadFrom.Configuration(ctx.Configuration).WriteTo.Console());

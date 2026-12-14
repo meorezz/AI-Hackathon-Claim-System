@@ -1,1 +1,5 @@
 node_modules/
+
+# Local secrets: never commit
+**/appsettings.Local.json
+**/.env
