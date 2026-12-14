@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json.Serialization;
+using ClaimsPlatform.Api;
 using ClaimsPlatform.Api.Auth;
 using ClaimsPlatform.Api.Endpoints;
 using ClaimsPlatform.Application;
@@ -89,9 +90,19 @@ if (app.Environment.IsDevelopment() && config.GetValue("Database:SeedDemoData", 
 {
     await using var scope = app.Services.CreateAsyncScope();
     var sp = scope.ServiceProvider;
-    await DevSeeder.SeedAsync(sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<IPasswordHasher>(), sp.GetRequiredService<TimeProvider>());
+    try
+    {
+        await DevSeeder.SeedAsync(sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<IPasswordHasher>(), sp.GetRequiredService<TimeProvider>());
+    }
+    catch (Exception ex) when (DatabaseStartupErrors.IsConnectionFailure(ex))
+    {
+        // One clear line instead of three stack traces; exit non-zero so the failure is obvious.
+        app.Logger.LogCritical("{Message}", DatabaseStartupErrors.Explain(ex, config.GetConnectionString("Postgres")));
+        return 1;
+    }
 }
 
 app.Run();
+return 0;
 
 public partial class Program;   // for WebApplicationFactory
