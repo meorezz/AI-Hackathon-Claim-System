@@ -224,4 +224,4 @@ To handle one:
 | Consumer logs `Unknown topic or partition` | The topics don't exist (kafka-init didn't run). `docker compose up -d` |
 | Exposure page: *Is the Analytics service running on :5090?* | Start `ClaimsPlatform.AnalyticsService` |
 | Dashboard numbers lag behind | Check consumer lag in Kafka UI → Consumers. Lag > 0 means the Analytics Service is behind or stopped |
-| An extra topic such as `chubb.claims.events.v1` | Left over from an earlier version that used that name. The code only uses `claims.events.v1`. Delete it in Kafka UI (tick it → **Delete selected topics**), or `docker compose down` then `docker compose up -d` to start clean |
+| An extra, empty topic with a prefix, e.g. `<old-name>.claims.events.v1` | Left over from an earlier version that used a prefixed topic name. The code only uses `claims.events.v1`. Delete it in Kafka UI (tick it → **Delete selected topics**), or `docker compose down` then `docker compose up -d` to start clean |

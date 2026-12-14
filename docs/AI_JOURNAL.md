@@ -139,7 +139,7 @@ A running log of how I worked with the AI assistant (Claude) on this assessment:
   - a failed dead-letter publish could stop a consumer
   - the outbox comment claimed parallel relays were safe, but `SKIP LOCKED` lets a later event of a claim overtake an earlier one
   - topics relied on auto-create
-- **My Kafka UI showed an extra empty topic `chubb.claims.events.v1`.** Cause: the old topic name from before the 30 Nov rename, still on my local broker. The code only uses `claims.events.v1`.
+- **My Kafka UI showed an extra empty topic with the old company prefix.** Cause: the old topic name from before the 30 Nov rename, still on my local broker. The code only uses `claims.events.v1`.
 - ✅ **Accepted:**
   - advisory lock so one relay publishes at a time
   - DLQ failure no longer commits or kills the consumer
