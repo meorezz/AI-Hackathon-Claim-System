@@ -52,6 +52,13 @@ builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
 
 var app = builder.Build();
 
+// Say where the Supabase connection string came from and whether a real password is set (never the password itself).
+var (dbSummary, dbPasswordUnset) = ConnectionStringDiagnostics.Describe(config);
+if (dbPasswordUnset)
+    app.Logger.LogWarning("{DbConfig} Set it with: dotnet user-secrets set \"ConnectionStrings:Postgres\" \"...\" --project src/ClaimsPlatform.Api", dbSummary);
+else
+    app.Logger.LogInformation("{DbConfig}", dbSummary);
+
 // Domain/application exceptions → RFC 7807 problem details with the right status code.
 app.UseExceptionHandler(e => e.Run(async ctx =>
 {
@@ -89,7 +96,17 @@ if (app.Environment.IsDevelopment() && config.GetValue("Database:SeedDemoData", 
 {
     await using var scope = app.Services.CreateAsyncScope();
     var sp = scope.ServiceProvider;
-    var added = await DevSeeder.SeedAsync(sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<IPasswordHasher>(), sp.GetRequiredService<TimeProvider>());
+    int added;
+    try
+    {
+        added = await DevSeeder.SeedAsync(sp.GetRequiredService<AppDbContext>(), sp.GetRequiredService<IPasswordHasher>(), sp.GetRequiredService<TimeProvider>());
+    }
+    catch (Npgsql.PostgresException ex) when (ex.SqlState == "28P01")
+    {
+        app.Logger.LogCritical("Supabase rejected the database password (28P01). {DbConfig} If the source above is not the one you edited, " +
+            "a higher-priority source is overriding it (environment variables beat user-secrets, which beat appsettings).", dbSummary);
+        throw;
+    }
     app.Logger.LogInformation("Dev seed: {Added} demo account(s) added (password {Password}).", added, DevSeeder.DemoPassword);
 }
 else
